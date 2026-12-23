@@ -22,6 +22,22 @@ def test_committed_raw_and_prefix_sizes_are_reproduced() -> None:
     assert bs.check() == []
 
 
+def test_the_sizes_report_does_not_depend_on_the_codec_versions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CI diffs the committed report, so a new Python or zlib build must not change it."""
+    # Short runs of distinct lengths stand in for the real sizes; the fit needs a slope.
+    cassettes = {n: bs.record_run(i) for i, n in enumerate(bs.TURNS, start=2)}
+    before = json.dumps(bs.size_report(cassettes, compress=False))
+    versions = bs.codec_versions()
+    monkeypatch.setattr(bs.zlib, "ZLIB_RUNTIME_VERSION", "9.9.9")
+    monkeypatch.setattr(bs.sys, "version", "9.9.9 (patched)")
+    monkeypatch.setattr(bs, "_liblzma_version", lambda: "9.9.9")
+    patched = bs.codec_versions()
+    assert all(patched[k] != versions[k] for k in ("zlib", "bz2", "liblzma"))
+    assert json.dumps(bs.size_report(cassettes, compress=False)) == before
+
+
 def test_a_run_has_one_model_call_a_turn_and_replays_exactly() -> None:
     cassette = bs.record_run(5)
     kinds = [e.kind for e in cassette.envelopes]

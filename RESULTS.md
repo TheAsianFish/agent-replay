@@ -2074,8 +2074,11 @@ so it would have been v3.)
   back (`Store.get_run`, the `/api/runs/{id}` body).
 - **Command:** `make bench-scale` (about a minute). The test suite re-checks
   the raw and prefix-encoded sizes against the committed report
-  (`tests/test_bench_scale.py`). Compressed sizes are recorded with the codec
-  versions, because another zlib or liblzma build can differ by a few bytes.
+  (`tests/test_bench_scale.py`). Another zlib or liblzma build can change a
+  compressed size by a few bytes; the versions used are the ones above, and the
+  timings report records them. The sizes report leaves them out, so a new
+  Python build that changes no size leaves it unchanged (CPython 3.12.16 built
+  with zlib 1.4 reproduces every size).
   The benchmark's cassettes leave the header's `recorder` versions out, so
   the raw sizes do not depend on the Python or package version (with them,
   Python 3.14.4 against 3.12.16 made every cassette a byte shorter).
