@@ -1350,7 +1350,8 @@ All on a 4 vCPU AMD EPYC, Python 3.12.16, after `make setup`.
   writes `zlib.ZLIB_RUNTIME_VERSION` into the report that CI then checks with
   `git diff --exit-code eval/results`. No size changed. So the gate's last
   step fails on any machine whose Python links zlib 1.4, with every measured
-  number intact. A byte-stable report must not carry the version of a library
+  number intact. The same block also holds the Python patch version (as the
+  `bz2` entry) and liblzma's version, which would break it the same way. A byte-stable report must not carry the version of a library
   the runner chooses.
 - The diff's import closure. `import agent_replay.diff` on CPython takes
   1.1 s and loads `alembic`, `anthropic`, `httpx2`, `jiter`, `jsonschema`,
@@ -1370,7 +1371,9 @@ All on a 4 vCPU AMD EPYC, Python 3.12.16, after `make setup`.
   `lzma` imports. So the algorithm is fast enough and the cost is all import.
 - What is committed to show. Cassettes: the six retail tasks recorded live
   on `claude-opus-5-5` and the same six from the scripted model, qwen2.5:7b
-  recordings of two pydantic-ai scenarios and two retail tasks. Per-run
+  recordings of two pydantic-ai scenarios and one retail task (the error task;
+  M19's three attempts at the lookup task failed their checks, so none is
+  committed). Per-run
   outcomes of 380 real `model-live` runs on qwen2.5 with each run's tool
   calls (name, input, status), answer, failed checks and cause:
   `m15_swap_qwen.json` 170, `m15_no_guard_parallel.json` 20,
@@ -1380,7 +1383,8 @@ All on a 4 vCPU AMD EPYC, Python 3.12.16, after `make setup`.
   paths, and the page has to say so.
 - The number a visitor should leave with. `book_earliest_flight` has a
   committed qwen2.5:7b recording that passes every check. The same model,
-  same prompt, same day (M15's `7b_control_strict` arm) passed 10 of 20, in
+  same prompt, days later (recorded 2026-10-26; M15's
+  `7b_control_strict` arm, committed 2026-10-29) passed 10 of 20, in
   committed order `00011100101101101010`, over four distinct tool paths
   (10, 7, 2 and 1 runs). With τ-bench's estimator, the mean over tasks of
   C(passes, k) / C(runs, k), computed from the committed counts:
@@ -1389,8 +1393,8 @@ All on a 4 vCPU AMD EPYC, Python 3.12.16, after `make setup`.
   |---|---|---|---|---|---|
   | Haiku 5.5, retail (M4) | 6 | 0.992 | 0.983 | 0.967 | 0.933 |
   | qwen2.5:7b, travel desk, M15 control | 2 | 0.700 | 0.521 | 0.337 | 0.174 |
-  | qwen2.5:7b, travel desk, M12 `strict` | 2 | 0.675 | | | 0.174 |
-  | qwen2.5:7b, travel desk, M12 `fallback` | 2 | 0.675 | | | 0.300 |
+  | qwen2.5:7b, travel desk, M12 `strict` | 2 | 0.675 | 0.497 | 0.329 | 0.174 |
+  | qwen2.5:7b, travel desk, M12 `fallback` | 2 | 0.675 | 0.524 | 0.407 | 0.300 |
   | `book_earliest_flight` alone, M15 control | 1 | 0.500 | 0.237 | 0.043 | 0.000 |
 
   The two M12 arms have the same pass^1 and pass^8 of 0.174 and 0.300: with
@@ -1407,20 +1411,26 @@ All on a 4 vCPU AMD EPYC, Python 3.12.16, after `make setup`.
 - Intervals. `stats_baseline.wilson_interval` is a Wald interval until
   `stats.py` is written, so 0 of 20 prints `[0.00, 0.00]` and 5 of 5
   `[1.00, 1.00]`. A page that shows an interval has to label which one it is
-  and flag the degenerate ends.
+  and flag the degenerate ends. The same holds for the gate: the baseline
+  `SequentialGate` is a fixed 20-run majority vote (`flake.gate_summary` says
+  so), not an SPRT.
 
 ### What comes next, and why
 
 **M20: a live trace viewer on GitHub Pages** (the showcase; the steer's
 "recording and replaying real workloads" made visible). *Question:* can a
 visitor, with nothing installed, watch a passing recording hide an agent
-that fails half the time, through the same diff the regression check runs?
+that fails half the time, through the package's own diff? (The checks decide
+pass or fail; `diff.py` explains the difference to a reader. The page shows
+both and must not say the diff is the gate.)
 *Built:*
 
-1. *First commit, its own:* the committed sizes report stops recording the
-   runtime's zlib version (the versions move to the uncommitted timings
-   report), with a test that no file under `eval/results` that CI diffs holds
-   a library version string. `make bench` then leaves the tree clean here.
+1. *First commit, its own:* the committed sizes report drops the three runtime
+   versions (zlib, Python, liblzma) and keeps the compression levels; the
+   timings report already records the versions, and RESULTS.md, which says the
+   sizes carry them, states them in its text instead. A test builds the sizes
+   report's metadata under a patched zlib, Python and liblzma version and
+   expects the same bytes. `make bench` then leaves the tree clean here.
 2. *A lean import for the diff, without touching the package's public
    import.* Two edits: `diff.py` takes `RunRecord` and `StepRecord` under
    `TYPE_CHECKING`, and `_json.py` looks `anthropic` up only when a value
@@ -1428,7 +1438,7 @@ that fails half the time, through the same diff the regression check runs?
    PEP 562 `__getattr__` on a 1.0 package risks the strict re-exports and the
    wheel check for a demo's sake. Instead the site ships the modules the diff
    needs (`diff`, `_json`, `cassette`, `_cassette_v1`, `errors`, `pricing`,
-   `trajectory`, `stats_baseline`), byte-identical, under an empty package
+   `trajectory`: seven, no statistics), byte-identical, under an empty package
    `__init__`, and a test does the same copy in a subprocess with every
    third-party import but `pydantic` blocked.
 3. *`site/`* (Vite, plain TypeScript, no framework; the dashboard's
@@ -1439,25 +1449,38 @@ that fails half the time, through the same diff the regression check runs?
    loads Pyodide (pinned, served from the site's own origin, no CDN call),
    runs the shipped `diff.py` on the selected pair and reports whether its
    JSON equals the build's.
-4. *The pairs.* (a) Each of the six retail tasks: the scripted model's
-   cassette against the live `claude-opus-5-5` cassette, full steps on both
-   sides. (b) `book_earliest_flight`: the qwen2.5:7b recording against each of
-   the 20 runs of three M15 arms (the same-model control, 10 / 20; the prompt
-   without its guard line, 2 / 20; qwen2.5:3b, 0 / 20), tool-call paths only
-   and labelled so. Every run carries its file, model, date and the label
-   "committed recording" or "committed run"; nothing on the page is generated
-   in the browser except the recomputed diff.
-5. *The interaction and the verdict.* The visitor picks an arm and a run;
-   the two traces align side by side, and the verdict panel updates: this
-   run's pass or fail with its failed checks and cause, then the arm's pass
-   count, its interval, and the sequential gate's decision with the run at
-   which it stopped. The arm figures are computed at build time by
-   `stats_impl` over the outcomes in committed order, not by JavaScript. The
-   interval is labelled "Wald (baseline statistics)" and marked as
-   uninformative at 0 / n and n / n; it becomes Wilson when `stats.py` exists
-   with no change to the site. There is no run-count slider: reading the
-   interval at every k is the peeking the gate exists to prevent, and the
-   first three control runs fail.
+4. *The pairs.* (a) The default: `book_earliest_flight`, the qwen2.5:7b
+   recording against each of the 20 runs of three M15 arms (the same-model
+   control, 10 / 20; the prompt without its guard line, 2 / 20; qwen2.5:3b,
+   0 / 20). Those runs kept no model steps and no tool responses, so
+   `build_data.py` reduces *both* sides to top-level tool calls with name,
+   input and status, response and error empty, before `diff_steps`. Without
+   that a run that passed shows nothing in common with its recording
+   (distance 4.0, 0 same); with it, 0.0. The left side can also be any other
+   of the 60 runs, so a passing and a failing run of the same model sit side
+   by side. The page says these are tool-call paths, and that the 60 runs
+   take five distinct ones (all 20 of qwen2.5:3b take the same). (b) Each of
+   the six retail tasks: the scripted model's cassette against the live
+   `claude-opus-5-5` cassette, full steps on both sides. The scripted side is
+   labelled "scripted stand-in, not a model" and its latency and cost are not
+   compared. Every run carries its file, model, date and the label "committed
+   recording" or "committed run" (the M15 file holds no date, so its runs
+   show the day the file was committed, and say so); nothing on the page is generated in the
+   browser except the recomputed diff.
+5. *The interaction and the verdict.* The visitor picks an arm and a run (and,
+   if they like, another left side); the two traces align side by side, and
+   the verdict panel updates for the right side: this run's pass or fail with
+   its failed checks and cause, then the arm's pass count, its interval and
+   the gate's decision. For the retail tasks the arm is M4's five Opus runs
+   of the task (`m4_flake_opus.json`), which are not the recording shown, and
+   the panel says so. The figures are computed at build time by `stats_impl`
+   over the outcomes in committed order, not by JavaScript, and the labels
+   come from `flake.interval_name` and `flake.gate_summary`: today a Wald
+   interval, marked uninformative at 0 / n and n / n, and a fixed 20-run
+   majority vote, never called sequential. `REPLAY_STATS_IMPL=core` at build
+   time switches both once `stats.py` exists. There is no run-count slider:
+   reading the interval at every k is the peeking a sequential gate exists to
+   prevent, and the first three control runs fail.
 6. *The headline and its reference.* `eval/pass_k.py` as `make eval-pass-k`
    (stdlib, `math.comb`; in `make eval`, byte-stable) writes the table above
    to `eval/results/pass_k.json`; RESULTS.md gains the section; the page shows
@@ -1468,36 +1491,42 @@ that fails half the time, through the same diff the regression check runs?
    visible, choosing another arm and run changes the rows and the verdict
    panel, and the recompute button ends in "matches the build". Neither runs
    on pull requests beyond `tests/test_site_data.py` (offline, in `make
-   check`). `.github/workflows/pages.yml` runs on pushes to `main` that touch
+   check`); the deploy job runs `make site-check` and uploads only if it
+   passes. `.github/workflows/pages.yml` runs on pushes to `main` that touch
    `site/**`, the diff modules, the offered cassettes or result files, with
    `timeout-minutes: 10`, `permissions: pages: write, id-token: write`, only
    `GITHUB_TOKEN`, and `if: ${{ !github.event.repository.private }}` with a
-   notice when skipped. The README's first line links
+   notice when skipped (in a fork, say; this repository is public). The
+   README's first line links
    `https://theasianfish.github.io/agent-replay/` with a screenshot.
 
 *Hypotheses, fixed before building.*
 - H20.1: with the two edits and the stub package, `agent_replay.diff`
   imports under Pyodide with `pydantic` alone, in under 1.5 s under Node
   (6.36 s with every dependency installed, and not at all without them
-  today).
+  today). The review's prototype of the two edits took 0.59 to 0.84 s over
+  three runs, so this is a budget to keep, not an open question.
 - H20.2: the first diff is on screen from under 300 KB transferred
-  (compressed), before any Python loads; Playwright records the bytes.
-- H20.3: the recomputed diff equals the build's for every offered pair. The
-  code and input are the same, so this holds unless Python 3.14 and
-  `pydantic` 2.12 under Pyodide serialise something differently from 3.12
-  here (a float's repr, key order); it is a guard, and a mismatch would be
-  the finding.
-- H20.4: click to recomputed diff, Pyodide download included, is reported
-  with its bytes. No prediction beyond "under 15 MB"; the number is stated,
-  not hidden behind the button.
+  (compressed), before any Python loads; Playwright records the bytes. The
+  six retail diffs are 175 to 385 KB of JSON each, 12 to 36 KB gzipped (about
+  120 KB together), so there is room, and each is fetched when it is picked.
+- H20.3 (a guard): the recomputed diff equals the build's for every offered
+  pair. It already does, byte for byte, for the six retail pairs in the
+  prototype; a mismatch would be the finding.
+- H20.4: click to recomputed diff in Chromium, Pyodide download included,
+  takes under 10 s from a local server and transfers under 15 MB. The files
+  it needs are 15.4 MB raw and 8.2 MB gzipped, so this fails if they are
+  served uncompressed. The time and the bytes are both reported, and the
+  button states the download size.
 
 *Measured as:* `make site && make site-check`, `make eval-pass-k`; RESULTS.md
 holds the import time before and after, the bytes for first paint and for
 the recompute, the equality result per pair and the pass^k table, each
 hypothesis marked held or failed; every earlier number unchanged.
-*Maintainer step:* the repository is private, so the deploy job skips until
-it is public and Pages is set to deploy from Actions (RELEASE.md gains the
-two steps).
+*Maintainer step:* the repository is already public with Pages enabled
+(GitHub API, 2026-12-23), so the one step left is to confirm that Settings →
+Pages → Source is "GitHub Actions". RELEASE.md gains it, and its section 1
+("Make the repository public") is marked done.
 
 ### Considered and not chosen this round
 
@@ -1546,6 +1575,22 @@ pass^1 depending on the arm. Checked against the code: `diff.py` uses `store`
 only in annotations and two constructors' parameter types, `_json.py` uses
 `anthropic` in two `isinstance` checks, and `cassette`, `trajectory`,
 `pricing` and `errors` import only `pydantic` and the standard library.
+
+A second review re-ran the evidence. `make check`, `make eval` and `make
+bench` reproduce, the zlib line included, and so does every value in the
+pass^k table (its four blank cells are now filled). It corrected the plan
+where it did not match the repository:
+- the diff is not what the regression check runs; the checks decide;
+- the baseline gate is a fixed majority vote, not sequential;
+- the diff needs seven modules, and `stats_baseline`, the eighth listed,
+  imports `stats` as well;
+- the repository is public, and only one qwen retail recording is committed;
+- the tool-path pairs need both sides reduced, or a passing run diffs as
+  entirely different from its recording;
+- the qwen recording is three days older than the runs it is compared with.
+
+The default pair is now the real same-model one, not the scripted model, and
+the left side can be chosen.
 
 ## Milestones
 
@@ -2224,4 +2269,4 @@ only in annotations and two constructors' parameter types, `_json.py` uses
     cassettes record. Not done: a resolvable run, which needs a task qwen
     passes at least 8 / 10 or another local model.
 
-- [ ] M20: A live trace viewer on GitHub Pages — first commit: the committed `bench_scale_sizes.json` stops recording the runtime's zlib version, with a test, so `make bench` leaves the tree clean on zlib 1.4; `diff.py` and `_json.py` lose their `store` and `anthropic` imports at module load (types under `TYPE_CHECKING`, a lookup on use), and a subprocess test imports the diff's eight modules under an empty package `__init__` with every third-party module but `pydantic` blocked; `eval/pass_k.py` as `make eval-pass-k` (τ-bench's estimator on the committed flake counts, with a task-count column; in `make eval`); `site/` (Vite, plain TypeScript): `site/build_data.py` precomputes, with the real `diff_steps` and `stats_impl`, the aligned diff of every offered pair (six retail tasks, scripted cassette against live `claude-opus-5-5` cassette; the qwen2.5:7b `book_earliest_flight` recording against each of the 20 runs of M15's control, no-guard and qwen2.5:3b arms, tool-call paths only and labelled so) and each arm's pass count, interval (labelled Wald, flagged at 0 / n and n / n) and sequential-gate decision; the visitor picks an arm and a run and the side-by-side diff and the verdict panel update; a "Recompute in your browser" button runs the shipped `diff.py` in Pyodide (pinned, same origin) and reports equality with the build; every run labelled as a committed recording or run with its file, model and date; the headline (one passing recording, 10 of 20 live, pass^4 0.043) with τ-bench's "pass^8 <25% in retail" quoted and the protocol differences listed; `make site`, `make site-check` (type-check and a Playwright smoke test on the built site: default diff visible, another arm and run changes rows and verdict, recompute ends in "matches the build"); `.github/workflows/pages.yml` (pushes to `main` touching the site or its data, `timeout-minutes: 10`, `GITHUB_TOKEN` with `pages: write`, skipped with a notice while the repository is private); the README's first line links the site with a screenshot. Done when RESULTS.md holds H20.1 to H20.4 marked held or failed with the import time under Pyodide before and after (6.36 s with every dependency today), the bytes transferred for first paint and for the recompute, the equality result per pair and the pass^k table, `make check`, `make eval` and `make bench` are green with a clean tree, and RELEASE.md lists the two maintainer steps (make the repository public, set Pages to deploy from Actions).
+- [ ] M20: A live trace viewer on GitHub Pages — details and hypotheses in "Evolution round 6". (1) First commit: the committed `bench_scale_sizes.json` drops the runtime's zlib, Python and liblzma versions, with a test. (2) `diff.py` and `_json.py` lose their `store` and `anthropic` imports at module load, and a subprocess test imports the diff's seven modules under an empty package `__init__` with every third-party module but `pydantic` and its own dependencies blocked. (3) `eval/pass_k.py` as `make eval-pass-k` (τ-bench's estimator on the committed flake counts, with a task-count column; in `make eval`). (4) `site/` (Vite, plain TypeScript): `site/build_data.py` precomputes, with the real `diff_steps` and `stats_impl`, the diff of every offered pair (the default, the qwen2.5:7b `book_earliest_flight` recording or any other run against each of the 60 runs of M15's control, no-guard and qwen2.5:3b arms, both sides reduced to tool calls and labelled so; and six retail tasks, the scripted stand-in against the live `claude-opus-5-5` cassette), each run's checks and cause, and each arm's pass count, interval and gate decision, named by `flake.interval_name` and `flake.gate_summary` and flagged at 0 / n and n / n; picking an arm and a run updates the side-by-side diff and the verdict panel; "Recompute in your browser" runs the shipped `diff.py` in Pyodide (pinned, same origin) and reports equality with the build; every run is labelled with its file, model and date; the headline is one passing recording, 10 of 20 live, pass^4 0.043, with τ-bench's "pass^8 <25% in retail" quoted and the protocol differences listed. (5) `make site`, `make site-check` (type-check and a Playwright smoke test on the built site: default diff visible, another arm and run changes rows and verdict, recompute ends in "matches the build") and `.github/workflows/pages.yml` (pushes to `main` touching the site or its data, `timeout-minutes: 10`, `GITHUB_TOKEN` with `pages: write` and `id-token: write`, deploys only after `make site-check` passes, skipped with a notice in a private copy). Done when RESULTS.md holds H20.1 to H20.4 marked held or failed with the Pyodide import time before and after, the bytes for first paint and for the recompute, the click-to-diff time, the equality result per pair and the pass^k table; `make check`, `make eval`, `make bench` and `make site-check` are green with a clean tree; the README's first line links the site with a screenshot; and RELEASE.md lists the maintainer's one step (Pages source set to GitHub Actions).

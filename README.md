@@ -1370,11 +1370,11 @@ Next (evolution round 6, 2026-12-23; evidence and hypotheses in
 [PLAN.md](PLAN.md), "Evolution round 6"):
 
 20. A live trace viewer on GitHub Pages: pick a pair of committed runs and
-    see the aligned diff the regression check sees, with the run's verdict
-    and its arm's pass rate and interval, the shipped `diff.py` re-running in
+    see them aligned step by step, with the checks' verdict on the run and
+    its arm's pass rate and interval, the shipped `diff.py` re-running in
     the browser through Pyodide; pass^k (τ-bench's estimator) from the
     committed flake counts as its headline. First, `make bench` stops writing
-    the runtime's zlib version into a committed report.
+    the runtime's library versions into a committed report.
 
 Also next: the M18 task recorded on `claude-opus-5-5`, where the flag reaches
 the model (RESULTS.md, "To measure", about $0.10), and M19's question on a
