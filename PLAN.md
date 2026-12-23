@@ -1430,7 +1430,7 @@ both and must not say the diff is the gate.)
    versions (zlib, Python, liblzma) and keeps the compression levels; the
    timings report already records the versions, and RESULTS.md, which says the
    sizes carry them, states them in its text instead. A test builds the sizes
-   report's metadata under a patched zlib, Python and liblzma version and
+   report under a patched zlib, Python and liblzma version and
    expects the same bytes. `make bench` then leaves the tree clean here.
 2. *A lean import for the diff, without touching the package's public
    import.* Two edits: `diff.py` takes `RunRecord` and `StepRecord` under
