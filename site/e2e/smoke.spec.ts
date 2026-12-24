@@ -50,7 +50,7 @@ test("another arm and run change the rows and the verdict", async ({ page }) => 
   await expect.poll(() => ops(page)).toEqual(["same", "added"]);
   await page.reload();
   await expect(page.locator("#left-info")).toContainText("failed");
-  expect(await ops(page)).toEqual(["same", "added"]);
+  await expect.poll(() => ops(page)).toEqual(["same", "added"]);
 });
 
 test("a retail task shows full steps and labels the scripted side", async ({ page }) => {
@@ -85,4 +85,25 @@ test("a diff that does not match is reported, not hidden", async ({ page }) => {
   await expect(page.locator("#summary")).toContainText("distance 1.5");
   await page.getByRole("button", { name: /Recompute in your browser/ }).click();
   await expect(page.locator("#recompute-status")).toContainText("differs from the build", { timeout: 45_000 });
+});
+
+test("a diff that cannot load leaves no other pair's rows under the new verdict", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator(".row")).toHaveCount(2);
+  await page.route("**/data/diffs/*.json", (route) => route.abort());
+  await page.locator("#scenario").selectOption("cancel_pending_laptop");
+  await expect(page.locator("#summary")).toContainText("Could not load the traces");
+  await expect(page.locator(".row")).toHaveCount(0);
+  await expect(page.locator("#recompute")).toBeDisabled();
+
+  await page.unrouteAll();
+  await page.locator("#scenario").selectOption("book_earliest_flight");
+  await expect(page.locator(".row")).toHaveCount(2);
+  await expect(page.locator("#recompute")).toBeEnabled();
+});
+
+test("a broken address falls back to the default pair", async ({ page }) => {
+  await page.goto("./#%E0%A4%A");
+  await expect(page.locator(".row")).toHaveCount(2);
+  await expect(page.locator("#left-info")).toContainText("committed recording");
 });

@@ -83,6 +83,7 @@ button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0
 .badge.fail { background: var(--bad-bg); color: var(--bad); }
 .badge.none { background: var(--page); color: var(--quiet); }
 .summary { margin: 0.75rem 0 0.5rem; font-variant-numeric: tabular-nums; }
+main[aria-busy="true"] #summary, main[aria-busy="true"] #rows { opacity: 0.35; }
 .rows { margin: 0; padding: 0; list-style: none; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem minmax(0, 1fr); border-top: 1px solid var(--line); }
 .cell { padding: 0.6rem 0.75rem; overflow-wrap: anywhere; }

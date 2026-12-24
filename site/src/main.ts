@@ -23,9 +23,17 @@ function allRuns(scenario: Scenario): Run[] {
   return scenario.arms.flatMap((a) => a.runs);
 }
 
+function decodeHash(): string {
+  try {
+    return decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return ""; // a truncated %-escape
+  }
+}
+
 /** `#scenario|run|left`, any part of which may be missing or stale; falls back to the first of each. */
 function parseHash(index: Index): Selection {
-  const [scenarioId, runId, leftId] = decodeURIComponent(location.hash.slice(1)).split("|");
+  const [scenarioId, runId, leftId] = decodeHash().split("|");
   const scenario = index.scenarios.find((s) => s.id === scenarioId) ?? index.scenarios[0];
   const arm = scenario?.arms.find((a) => a.runs.some((r) => r.id === runId)) ?? scenario?.arms[0];
   const run = arm?.runs.find((r) => r.id === runId) ?? arm?.runs[0];
@@ -131,6 +139,15 @@ function renderReference({ headline }: Index): void {
 }
 
 let rendering = 0;
+let loaded = false;
+let recomputing = false;
+
+/** Whether the rows on screen belong to the pair picked above them. Until they do, nothing can be recomputed. */
+function setLoaded(value: boolean): void {
+  loaded = value;
+  byId("main").setAttribute("aria-busy", String(!loaded));
+  button.disabled = !loaded || recomputing;
+}
 
 async function render(index: Index): Promise<void> {
   const ticket = ++rendering;
@@ -140,20 +157,28 @@ async function render(index: Index): Promise<void> {
   byId("verdict").replaceChildren(...verdictView(scenario, arm, run));
   status.textContent = "";
   status.className = "";
+  setLoaded(false);
   const id = scenario.diffs[`${left.side}|${run.side}`];
   const inputs = id === undefined ? undefined : index.diffs[id];
   if (id === undefined || !inputs) throw new Error(`no diff for ${left.id} and ${run.id}`);
 
-  const text = await loadDiffText(id);
+  let text: string;
+  try {
+    text = await loadDiffText(id);
+  } catch (error) {
+    if (ticket !== rendering) return;
+    throw error;
+  }
   if (ticket !== rendering) return; // another pair was picked while this one loaded
   const diff = JSON.parse(text) as TraceDiff;
   byId("summary").textContent = diffSummary(diff);
   byId("rows").replaceChildren(diffView(diff));
   byId("main").dataset["pair"] = id;
-  byId("main").setAttribute("aria-busy", "false");
+  setLoaded(true);
 
   button.onclick = () => {
     const clicked = performance.now();
+    recomputing = true;
     button.disabled = true;
     status.className = "";
     const show = (message: string, className: string) => {
@@ -178,14 +203,17 @@ async function render(index: Index): Promise<void> {
         show(`Could not recompute: ${error instanceof Error ? error.message : String(error)}. The diff above is the build's.`, "mismatch");
       })
       .finally(() => {
-        button.disabled = false;
+        recomputing = false;
+        button.disabled = !loaded;
         button.textContent = BUTTON_LABEL;
       });
   };
 }
 
 function fail(error: unknown): void {
+  setLoaded(false);
   byId("main").setAttribute("aria-busy", "false");
+  byId("rows").replaceChildren(); // never another pair's rows under this pair's verdict
   byId("summary").textContent = `Could not load the traces: ${error instanceof Error ? error.message : String(error)}. Reload to try again.`;
 }
 
