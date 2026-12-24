@@ -15,6 +15,15 @@ Nothing yet.
 The first release: the SDK, the `replay` CLI, the GitHub Action, the
 self-hosted dashboard, and the evaluations that measure them (RESULTS.md).
 
+### Trace viewer
+
+- A page that shows committed runs side by side through the package's own diff and
+  re-runs it in the browser with Pyodide: https://theasianfish.github.io/agent-replay/
+  (`site/`, `make site`, `make site-check`, deployed by `pages.yml`).
+- `agent_replay.diff` and the JSON serialiser no longer import SQLAlchemy, Alembic
+  or the Anthropic SDK themselves. `import agent_replay` is unchanged.
+- `make eval-pass-k`: τ-bench's pass^k over the committed flake counts.
+
 ### Recording and replay
 
 - Record a real agent run into a JSONL cassette: every model call (Anthropic SDK

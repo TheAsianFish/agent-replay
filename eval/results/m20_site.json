@@ -1,0 +1,175 @@
+{
+  "environment": {
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "logical_cpus": 4,
+    "chromium": "159.0.8154.58",
+    "node": "v24.24.0"
+  },
+  "first_diff": {
+    "transferred_bytes": 15596,
+    "requests": 5
+  },
+  "recompute": {
+    "transferred_bytes": 8341709,
+    "click_to_diff_ms": [
+      3411,
+      3241,
+      3246,
+      3273,
+      3238
+    ],
+    "click_to_diff_median_ms": 3246,
+    "import_median_ms": 664
+  },
+  "equality": {
+    "selectable_pairs": 3666,
+    "distinct_diffs": 36,
+    "equal": 36,
+    "pairs": {
+      "flight-path-1--flight-path-1": {
+        "equal": true,
+        "diff_ms": 18.1
+      },
+      "flight-path-1--flight-path-2": {
+        "equal": true,
+        "diff_ms": 7
+      },
+      "flight-path-1--flight-path-3": {
+        "equal": true,
+        "diff_ms": 4
+      },
+      "flight-path-1--flight-path-4": {
+        "equal": true,
+        "diff_ms": 8.7
+      },
+      "flight-path-1--flight-path-5": {
+        "equal": true,
+        "diff_ms": 1.7
+      },
+      "flight-path-2--flight-path-1": {
+        "equal": true,
+        "diff_ms": 1.8
+      },
+      "flight-path-2--flight-path-2": {
+        "equal": true,
+        "diff_ms": 1.6
+      },
+      "flight-path-2--flight-path-3": {
+        "equal": true,
+        "diff_ms": 2.5
+      },
+      "flight-path-2--flight-path-4": {
+        "equal": true,
+        "diff_ms": 1.9
+      },
+      "flight-path-2--flight-path-5": {
+        "equal": true,
+        "diff_ms": 2.2
+      },
+      "flight-path-3--flight-path-1": {
+        "equal": true,
+        "diff_ms": 2.2
+      },
+      "flight-path-3--flight-path-2": {
+        "equal": true,
+        "diff_ms": 2.4
+      },
+      "flight-path-3--flight-path-3": {
+        "equal": true,
+        "diff_ms": 2.1
+      },
+      "flight-path-3--flight-path-4": {
+        "equal": true,
+        "diff_ms": 2.1
+      },
+      "flight-path-3--flight-path-5": {
+        "equal": true,
+        "diff_ms": 2
+      },
+      "flight-path-4--flight-path-1": {
+        "equal": true,
+        "diff_ms": 1.8
+      },
+      "flight-path-4--flight-path-2": {
+        "equal": true,
+        "diff_ms": 2.3
+      },
+      "flight-path-4--flight-path-3": {
+        "equal": true,
+        "diff_ms": 2.4
+      },
+      "flight-path-4--flight-path-4": {
+        "equal": true,
+        "diff_ms": 1.6
+      },
+      "flight-path-4--flight-path-5": {
+        "equal": true,
+        "diff_ms": 2
+      },
+      "flight-path-5--flight-path-1": {
+        "equal": true,
+        "diff_ms": 1.8
+      },
+      "flight-path-5--flight-path-2": {
+        "equal": true,
+        "diff_ms": 1.8
+      },
+      "flight-path-5--flight-path-3": {
+        "equal": true,
+        "diff_ms": 2.3
+      },
+      "flight-path-5--flight-path-4": {
+        "equal": true,
+        "diff_ms": 2.3
+      },
+      "flight-path-5--flight-path-5": {
+        "equal": true,
+        "diff_ms": 1.4
+      },
+      "flight-recording--flight-path-1": {
+        "equal": true,
+        "diff_ms": 15.8
+      },
+      "flight-recording--flight-path-2": {
+        "equal": true,
+        "diff_ms": 3.4
+      },
+      "flight-recording--flight-path-3": {
+        "equal": true,
+        "diff_ms": 4.1
+      },
+      "flight-recording--flight-path-4": {
+        "equal": true,
+        "diff_ms": 3.7
+      },
+      "flight-recording--flight-path-5": {
+        "equal": true,
+        "diff_ms": 3.5
+      },
+      "cancel_pending_laptop-scripted--cancel_pending_laptop-live": {
+        "equal": true,
+        "diff_ms": 46.9
+      },
+      "modify_address_suite-scripted--modify_address_suite-live": {
+        "equal": true,
+        "diff_ms": 27.8
+      },
+      "return_damaged_bicycle-scripted--return_damaged_bicycle-live": {
+        "equal": true,
+        "diff_ms": 45.3
+      },
+      "exchange_waterproof_boots-scripted--exchange_waterproof_boots-live": {
+        "equal": true,
+        "diff_ms": 53.9
+      },
+      "lookup_latest_order_total-scripted--lookup_latest_order_total-live": {
+        "equal": true,
+        "diff_ms": 28
+      },
+      "transfer_swapped_refunds-scripted--transfer_swapped_refunds-live": {
+        "equal": true,
+        "diff_ms": 42.9
+      }
+    }
+  }
+}

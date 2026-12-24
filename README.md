@@ -1,4 +1,14 @@
+**[Try it in your browser](https://theasianfish.github.io/agent-replay/)**: pick two committed agent runs and see where they part.
+
 # Replay: record-and-replay regression testing for LLM agents
+
+[![The trace viewer: a passing recording of a flight booking beside a live run that never books, aligned step by step](docs/screenshots/trace-viewer.png)](https://theasianfish.github.io/agent-replay/)
+
+One recorded run of a local model books the flight and passes. The same agent,
+asked again 20 times, passes 10: nine runs never book the right flight, and one
+books it and is stopped at a call the recording never made. The viewer shows
+each of those runs against the recording, through the package's own diff, which
+it can re-run in your browser.
 
 [![CI](https://github.com/TheAsianFish/agent-replay/actions/workflows/ci.yml/badge.svg)](https://github.com/TheAsianFish/agent-replay/actions/workflows/ci.yml)
 
@@ -36,7 +46,7 @@ the retail example: the runs list, a failing run's checks and trace with its
 scenario (the order lookups a mutant skipped show up as removed steps), and the
 flakiness page with a flaky scenario's pass rate and interval over reports.
 
-**Status: 1.0.0, all nineteen milestones built** (not yet published to PyPI;
+**Status: 1.0.0, all twenty milestones built** (not yet published to PyPI;
 see [RELEASE.md](RELEASE.md) for the maintainer's release steps). Working today:
 - recording through the Anthropic SDK (sync, async, streaming,
   `messages.parse`), Ollama, `@tool`, and the clock and random helpers;
@@ -169,8 +179,10 @@ the rows still to measure.
 | Cassette bytes at scale | quadratic in turns: 3.65 MB at 100 turns, 13.1 MB at 200 (seeded text, retail-sized prompt); live Opus retail traces grow 2.4 to 4.4× faster per turn; `full` replay 1.7 s at 200 turns | `make bench-scale` |
 | What compression recovers at 100 turns | xz 105×; gzip 3.8× (19× at 20 turns, until envelopes outgrow its 32 KB window); a shared-prefix encoding adds only 1.07× under xz, so cassettes compress as `.jsonl.xz` and the schema is unchanged | `make bench-scale` |
 | Run store at scale | a stored run costs what its uncompressed cassette does: 282 KB at 20 turns, 3.8 MB at 100 (not changed yet) | `make bench-scale` |
-| A recording killed with SIGKILL | the k envelopes before the kill replay in `full` (all `exact`) and diff against a finished run, for `.jsonl` and `.jsonl.xz`; appending costs at most 44 µs per envelope, 0.0025% of the 1.8 s median live model call | `tests/test_partial_cassettes.py`, `make bench-replay` |
+| A recording killed with SIGKILL | the k envelopes before the kill replay in `full` (all `exact`) and diff against a finished run, for `.jsonl` and `.jsonl.xz`; appending costs 44 µs per envelope at the worst boundary, 0.0025% of the 1.8 s median live model call (78 to 82 µs, under 0.005%, when re-run on 2026-12-24) | `tests/test_partial_cassettes.py`, `make bench-replay` |
 | Cassette load, 100 → 400 turns | 1.22× to 1.33× linear in bytes over two runs with the collector paused during the parse, 1.84× to 2.11× with it on (full collections, more than parsing, made M13's load superlinear); about 12× the cassette's bytes in memory | `make bench-scale` |
+| A passing recording against the pass rate behind it | `book_earliest_flight` on qwen2.5:7b: the recording passes, 10 / 20 live runs do, pass^4 (τ-bench's estimator) 0.043; `claude-haiku-5-5` on the six retail tasks pass^8 0.933. τ-bench's own agents: "pass^8 <25% in retail", over 115 tasks under another protocol | `make eval-pass-k` (RESULTS.md, M20) |
+| The diff in the browser | the shipped `diff.py` re-run in Pyodide equals the build's on 36 / 36 distinct diffs; first diff from 15.6 KB, recompute 3.2 s and 8.3 MB from a local server | `make site-measure` (RESULTS.md, M20) |
 | **To measure** (key or labels needed) | judge-human kappa (~$1.30), D1 golden set (~$2.19), real judge on LLMBar (~$12.73), the M18 error task on Claude (~$0.10), SPRT runs saved (needs `stats.py`) | RESULTS.md, "To measure" |
 
 ## Install
@@ -1232,7 +1244,11 @@ make ui                # npm ci + build the dashboard into agent_replay/server/s
 make ui-check          # dashboard: generated types current, tsc, eslint, vitest
 make serve             # replay serve over $REPLAY_DB_URL (or .replay/replay.db)
 make eval              # every offline evaluation (mutations, judge smoke and objective, LLMBar floors, token rates,
-                       # pydantic-ai and qwen retail replays, verdict curve); CI re-runs it and diffs eval/results
+                       # pydantic-ai and qwen retail replays, verdict curve, pass^k); CI re-runs it and diffs eval/results
+make eval-pass-k       # τ-bench's pass^k over the committed flake counts (in make eval)
+make site              # build the trace viewer into site/dist (its data, Pyodide, the page)
+make site-check        # build it, type-check it and drive it in Chromium, the browser recompute included (~15 s)
+make site-measure      # its bytes and times, and every diff recomputed in the browser (~35 s, to .replay/)
 make bench             # every offline benchmark (bench-sprt, bench-replay, bench-scale)
 make bench-replay      # recorder overhead per boundary and full replay vs live duration (~20 s, to .replay/)
 make bench-scale       # cassette bytes from 5 to 200 turns, codecs, store; timings to .replay/ (~1 min)
@@ -1366,16 +1382,14 @@ Next (evolution round 3, 2026-10-28; evidence and hypotheses in
     a crash; the two parallel-call mutations never acted; `strips_policy`
     passed 5 / 5; see [RESULTS.md](RESULTS.md))
 
-Next (evolution round 6, 2026-12-23; evidence and hypotheses in
+Evolution round 6 (2026-12-23; evidence and hypotheses in
 [PLAN.md](PLAN.md), "Evolution round 6"):
 
-20. A live trace viewer on GitHub Pages: pick a pair of committed runs and
-    see them aligned step by step, with the checks' verdict on the run and
-    its arm's pass rate and interval, the shipped `diff.py` re-running in
-    the browser through Pyodide; pass^k (τ-bench's estimator) from the
-    committed flake counts as its headline. (Its first step is done: `make
-    bench` no longer writes the runtime's library versions into a committed
-    report.)
+20. ~~A live trace viewer on GitHub Pages~~ (done: [the viewer](https://theasianfish.github.io/agent-replay/)
+    aligns pairs of committed runs step by step, with the checks' verdict on
+    the run and its arm's pass rate and interval, and re-runs the shipped
+    `diff.py` in the browser through Pyodide; all four hypotheses held, see
+    [RESULTS.md](RESULTS.md))
 
 Also next: the M18 task recorded on `claude-opus-5-5`, where the flag reaches
 the model (RESULTS.md, "To measure", about $0.10), and M19's question on a

@@ -130,6 +130,33 @@ def test_expected_database_is_stable_under_concurrent_resets():
         assert rules._expected_db(task_id) == expected[task_id]
 
 
+def test_expected_database_is_computed_outside_another_runs_session():
+    """A check runs after its own session closed. With one other replay in flight, the ground
+    truth's write was served from that replay's cassette, so the untouched database was cached
+    as the expected one and the other replay lost a recorded step."""
+    rules._expected_db.cache_clear()
+    expected = rules._expected_db("cancel_pending_laptop")
+    rules._expected_db.cache_clear()
+    replaying, computed = threading.Event(), threading.Event()
+
+    def in_flight(client: Any, task: str) -> str:
+        replaying.set()
+        assert computed.wait(30)
+        return task
+
+    with ThreadPoolExecutor(1) as pool:
+        other = pool.submit(replay, load("cancel_pending_laptop"), in_flight)
+        try:
+            assert replaying.wait(30)
+            beside = rules._expected_db("cancel_pending_laptop")
+        finally:
+            computed.set()
+            rules._expected_db.cache_clear()
+        assert other.result().trajectory.tool_steps() == []
+
+    assert beside == expected
+
+
 def test_every_run_starts_from_the_vendored_database():
     tools.DB.orders.clear()
 

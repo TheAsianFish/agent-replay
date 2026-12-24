@@ -9,7 +9,8 @@
 	pydantic-ai-cassettes record-pydantic-ai eval-pydantic-ai eval-pydantic-ai-offline \
 	eval-pydantic-ai-arms eval-pydantic-ai-swap eval-pydantic-ai-long eval-pydantic-ai-no-guard record-pydantic-ai-chain eval-verdict-curve \
 	record-retail-error-qwen eval-retail-error-qwen record-retail-lookup-qwen eval-retail-mutations-qwen \
-	eval-retail-qwen-offline bench-scale bench-scale-record bench-upstream
+	eval-retail-qwen-offline bench-scale bench-scale-record bench-upstream eval-pass-k \
+	site site-check site-measure site-screenshot
 
 TOY_RECORD = uv run replay record examples.toy_agent.agent:run \
 	--client examples.toy_agent.fake_model:make_client --force
@@ -26,7 +27,7 @@ format:
 	uv run ruff format .
 
 type:
-	uv run mypy agent_replay examples eval action
+	uv run mypy agent_replay examples eval action site/build_data.py site/browser_diff.py
 
 test:
 	uv run pytest -q
@@ -106,9 +107,9 @@ bench-replay-record:
 
 # Every offline evaluation: the mutation study, the judge against the checks and against the
 # golden set's objective labels, the LLMBar heuristic floors, the token-rate check, the
-# verdict-stability curve over the committed flake reports. No key.
+# verdict-stability curve and pass^k over the committed flake reports. No key.
 eval: eval-mutations eval-judge-smoke eval-judge-objective eval-llmbar-heuristics token-rates \
-	eval-pydantic-ai-offline eval-verdict-curve eval-retail-qwen-offline
+	eval-pydantic-ai-offline eval-verdict-curve eval-retail-qwen-offline eval-pass-k
 
 # Every offline benchmark: the sequential gate simulation, replay speed and cassette bytes
 # at scale. No key.
@@ -276,6 +277,11 @@ eval-retail-mutations-qwen:
 eval-verdict-curve:
 	uv run python -m eval.verdict_curve
 
+# M20: τ-bench's pass^k (the chance that k runs of a task all pass) over the committed flake
+# counts, with the number of tasks behind each average (offline, byte-stable).
+eval-pass-k:
+	uv run python -m eval.pass_k
+
 # Regenerate the API schema the dashboard's TypeScript types come from.
 openapi:
 	uv run python -m agent_replay.server.openapi dashboard/openapi.json
@@ -329,6 +335,31 @@ ui-check:
 	npm --prefix dashboard run typecheck
 	npm --prefix dashboard run lint
 	npm --prefix dashboard test
+
+# The trace viewer (site/, a static page for GitHub Pages): its data from the committed
+# recordings and results (site/build_data.py), Pyodide and pydantic's wheels at pinned versions
+# (npm and jsDelivr, sha256-checked, served from the site itself), then the page into site/dist.
+site:
+	test -d site/node_modules || npm --prefix site ci --no-audit --no-fund
+	uv run python site/build_data.py > /dev/null
+	npm --prefix site run -s pyodide
+	npm --prefix site run -s build
+
+# Build it, type-check it and drive the built page in Chromium, the in-browser recompute
+# included (PLAYWRIGHT_CHROMIUM_EXECUTABLE uses an installed browser).
+site-check: site
+	npm --prefix site run -s typecheck
+	npm --prefix site run -s smoke
+
+# M20's hypotheses: bytes for the first diff and for the recompute, click to diff (5 cold
+# loads), and every distinct diff recomputed in the browser. Timings depend on the machine, so
+# they go to .replay/ unless SITE_MEASURE_OUT names the committed copy.
+SITE_MEASURE_OUT ?= .replay/site_measure.json
+site-measure: site
+	SITE_MEASURE_OUT=$(abspath $(SITE_MEASURE_OUT)) npm --prefix site run -s measure
+
+site-screenshot: site
+	npm --prefix site run -s screenshot
 
 # The retail golden set for judge calibration: the six live recordings replayed with
 # the real agent and the three seeded mutants (24 runs, 21 distinct transcripts), with

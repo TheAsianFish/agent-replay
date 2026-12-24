@@ -10,11 +10,12 @@ from __future__ import annotations
 import os
 import socket
 import warnings
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+import structlog
 from sqlalchemy.engine import make_url
 
 
@@ -72,6 +73,20 @@ def _recorded_live_model(monkeypatch: pytest.MonkeyPatch) -> None:
     """The pydantic-ai example's committed cassettes were recorded on its default model;
     an exported ``REPLAY_OLLAMA_MODEL`` would make every replay of them approximate."""
     monkeypatch.delenv("REPLAY_OLLAMA_MODEL", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _logging_restored() -> Iterator[None]:
+    """Undo a test's logging setup. The CLI and the eval scripts' ``main`` configure structlog
+    for the process, and the scripts default ``REPLAY_LOG_LEVEL`` to ``ERROR``: left behind,
+    that hides the warnings a later test looks for, depending on the order of the files."""
+    config, level = structlog.get_config(), os.environ.get("REPLAY_LOG_LEVEL")
+    yield
+    structlog.configure(**config)
+    if level is None:
+        os.environ.pop("REPLAY_LOG_LEVEL", None)
+    else:
+        os.environ["REPLAY_LOG_LEVEL"] = level
 
 
 def _sk_kappa(a: Sequence[int], b: Sequence[int], *, weights: Any = None) -> float:
