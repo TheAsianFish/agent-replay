@@ -171,3 +171,11 @@ def test_the_deploy_runs_when_an_input_changes(build_data: ModuleType) -> None:
     ]
     missing = [i for i in inputs if not any(p.fullmatch(i) for p in patterns)]
     assert missing == []
+
+
+def test_the_committed_measurement_covers_every_offered_diff(built: tuple[Path, Any]) -> None:
+    _, index = built
+    path = ROOT / "eval/results/m20_site.json"
+    equality = json.loads(path.read_text(encoding="utf-8"))["equality"]
+    assert set(equality["pairs"]) == set(index["diffs"])
+    assert equality["equal"] == equality["distinct_diffs"] == len(index["diffs"])

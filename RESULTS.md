@@ -49,13 +49,15 @@ byte-stable ones and fails on any change.
 | Real recordings vs the fit | live Opus retail requests grow 1.4 to 2.6 KB a turn (synthetic 0.58), projecting to 8.0 to 13.9 MB of requests at 100 turns; xz 8.9× to 13.6× at 3 to 6 turns | Cassette bytes at scale (M13) | `make bench-scale` | measured, offline |
 | Run store at scale | 282 KB a stored 20-turn run, 3.8 MB a 100-turn run (91% to 97% step JSON); `get_run` 3.7 MB | Cassette bytes at scale (M13) | `make bench-scale` | measured, offline (machine-dependent) |
 | pydantic-ai cassettes across releases | 2.58.0 to 2.62.0: 6/6 pass, 0 approximate on each | Cassette bytes at scale (M13) | `make bench-upstream` (network) | measured, offline replay |
+| Trace viewer in the browser | first diff from 15.4 KB; the shipped diff re-run in Pyodide in 3.22 s and 8.34 MB, equal to the build's on 36 of 36 distinct diffs; `agent_replay.diff` import 8.63 s → 0.68 s | A trace viewer in the browser (M20) | `make site-measure` | measured, offline (machine-dependent) |
+| pass^k from committed flake counts | `book_earliest_flight`: pass^1 0.500, pass^4 0.043 behind a passing recording; Haiku 5.5 on retail pass^8 0.933 (6 tasks) | pass^k on the committed runs (M20) | `make eval-pass-k` | measured, offline |
 | Judge-human kappa, self-consistency, probes | — | To measure | `REPLAY_STATS_IMPL=core make eval-judge` (~$1.30) | **to measure** |
 | D1 golden set | — | To measure | `make record-golden` (~$2.19) | **to measure** |
 | Real judge on LLMBar | — | To measure | `make eval-llmbar` (~$12.73) | **to measure** |
 | D3 flake benchmark | — | To measure | `make bench-flake` (not built; ~$21 Opus / ~$0.52 Haiku) | **to measure** |
 
 API spend to date: $3.326 (M1 $0.014, M2 $0.691, M3 $1.408, M4 $1.213, M5 to
-M19 $0; the live runs of M9, M12, M15, M16, M17, M18 and M19 used qwen2.5:7b and qwen2.5:3b
+M20 $0; the live runs of M9, M12, M15, M16, M17, M18 and M19 used qwen2.5:7b and qwen2.5:3b
 on a local CPU).
 
 ## Live recording smoke test (M1)
@@ -3561,6 +3563,102 @@ was what kept the rule honest; (3) the mutation the plan expected to be
 harmless, `strips_policy`, is the only arm that does better than the
 unmutated agent. A resolvable version of this question needs a task qwen
 passes at least 8 of 10 (M18's error task did) or a model that does.
+
+## A trace viewer in the browser, and pass^k (M20, offline)
+
+The project had no way to see it work without installing it. `site/` is a
+static page that shows committed runs side by side through the package's own
+diff, with the checks' verdict on the run and its arm's pass rate, and can run
+that diff again in the visitor's browser. The four hypotheses were fixed in
+PLAN.md ("Evolution round 6") before the page was built.
+
+- **Runs shown.** The qwen2.5:7b recording of `book_earliest_flight`
+  (2026-10-26) or any other run, against the 60 runs of three M15 arms
+  (`m15_swap_qwen.json`: control 10 / 20, no guard line 2 / 20, qwen2.5:3b
+  0 / 20), both sides cut down to tool calls because those runs kept no model
+  requests and no tool responses; and for each of the six retail tasks the
+  scripted stand-in against the live `claude-opus-5-5` cassette, in full steps.
+  No new model call was made ($0).
+- **Pairs.** 3,666 can be selected (61 left sides by 60 runs, and six). The 60
+  runs take five distinct tool-call paths, so these are 36 distinct diffs.
+- **Verdicts.** `site/build_data.py` computes them at build time with
+  `stats_impl` from the committed outcomes; `tests/test_site_data.py` checks
+  that they equal the ones the committed reports reached. Intervals are Wald
+  and the gate is a fixed 20-run vote until `agent_replay/stats.py` exists; the
+  page names both and flags 0 / n and n / n as uninformative.
+- **Machine:** 4 vCPU GitHub-hosted runner (AMD EPYC 7763), Node 24.24,
+  Chromium 159, Pyodide 314.0.8 (Python 3.14.2, pydantic 2.12.5).
+- **Server:** a local one that gzips what GitHub Pages gzips
+  (`site/scripts/serve.mjs`). `application/wasm` is among it: checked on
+  2026-12-24 on two `github.io` responses. There is no network delay in these
+  times, so a visitor on 25 Mbit/s waits about 2.7 s longer for the recompute's
+  8.3 MB.
+
+| Hypothesis | Measured | Budget | Verdict |
+|---|---|---|---|
+| H20.1 `agent_replay.diff` imports in Pyodide with pydantic alone | 677 ms median of 5 (665 to 718) under Node | under 1.5 s | **held** |
+| H20.2 the first diff is on screen before any Python loads | 15,404 bytes in 5 requests, headers included | under 300 KB | **held** |
+| H20.3 the recomputed diff equals the build's | 36 of 36 distinct diffs, byte for byte | all | **held** |
+| H20.4 click to recomputed diff, cold cache | 3.22 s median of 5 (3.16 to 3.38), 8.34 MB transferred | under 10 s, under 15 MB | **held** |
+
+None of the four was a close call, and H20.3 was a guard rather than a
+question: both sides run the same source. What it rules out is a difference
+between CPython 3.12 and Pyodide's 3.14 in float or JSON formatting.
+
+**The import, before and after.** Three imports at module load (the store's
+types in `diff.py`, the Anthropic SDK's in `_json.py`, and the package's own
+`__init__`) were the whole cost. The page ships the seven modules the diff needs
+beside an empty `__init__`.
+
+| `agent_replay.diff` under Pyodide | Installed | Import |
+|---|---|---|
+| before (`53fcb0f`) | pydantic | fails: `No module named 'anthropic'` |
+| before (`53fcb0f`) | pydantic and the package's eight other dependencies | 8.63 s median of 3 (8.59 to 8.68) |
+| after | pydantic | 0.68 s median of 5 |
+
+The planning probe had measured 6.36 s for the middle row on another machine;
+both rows here are from the same machine and script.
+
+```
+$ git archive 53fcb0f agent_replay | tar x -C /tmp/old && cd site
+$ node scripts/import-time.mjs /tmp/old --runs 1
+import_ms ["failed: ModuleNotFoundError: No module named 'anthropic'"]
+$ node scripts/import-time.mjs /tmp/old --runs 3 \
+    --install structlog,anthropic,sqlalchemy,alembic,jsonschema,pyyaml,rich,typer
+import_ms ["8679","8628","8593"]
+$ node scripts/import-time.mjs public/py --runs 5
+import_ms ["718","675","677","681","665"]
+```
+
+Raw output of the page's measurements, with the result for each of the 36
+diffs: `eval/results/m20_site.json`
+(`make site-measure SITE_MEASURE_OUT=eval/results/m20_site.json`).
+
+### pass^k on the committed runs
+
+`make eval-pass-k` applies τ-bench's estimator, the mean over tasks of
+C(passes, k) / C(runs, k) (Yao et al., arXiv:2406.12045), to flake counts
+already committed. It estimates the chance that k runs of a task all pass.
+
+| Runs | Tasks | pass^1 | pass^2 | pass^4 | pass^8 |
+|---|---|---|---|---|---|
+| claude-haiku-5-5, retail (M4) | 6 | 0.992 | 0.983 | 0.967 | 0.933 |
+| qwen2.5:7b, travel desk (M15 control) | 2 | 0.700 | 0.521 | 0.337 | 0.174 |
+| qwen2.5:7b, travel desk (M12 strict) | 2 | 0.675 | 0.497 | 0.329 | 0.174 |
+| qwen2.5:7b, travel desk (M12 fallback) | 2 | 0.675 | 0.524 | 0.407 | 0.300 |
+| qwen2.5:7b, `book_earliest_flight` alone (M15 control) | 1 | 0.500 | 0.237 | 0.043 | 0.000 |
+
+The page's headline is the last row: one recording passes, 10 of 20 live runs
+do, and four in a row would about 4% of the time. The task count is a column
+because it limits what the averages mean: the two M12 arms have the same pass^1
+and a pass^8 of 0.174 and 0.300, which is one scenario's 18 against 19 passes.
+
+**Outside reference.** τ-bench reports "pass^8 <25% in retail" for the
+function-calling agents of its time. It is where the measure comes from, not a
+like-for-like row: 115 retail tasks against one, two or six here; a user
+simulated over many turns against one message; live tools against tools served
+from a recording, where `strict` ends a run at the first unrecorded call. I
+found no outside tool that publishes a number under this protocol.
 
 ## Release readiness (1.0.0, final)
 
