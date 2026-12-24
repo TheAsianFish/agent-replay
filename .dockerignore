@@ -21,6 +21,7 @@ build
 **/node_modules
 dashboard/dist
 dashboard/coverage
+site
 tests
 scripts
 .github
