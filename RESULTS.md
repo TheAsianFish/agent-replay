@@ -2360,6 +2360,9 @@ which goes first.
 **Hypothesis held, by a wide margin.** The worst boundary costs 44 µs per
 envelope. The median recorded latency of the 28 live Opus model calls is
 1,775 ms, so the append is 0.0025% of a model call, against the 1% bound.
+(Re-run five times on 2026-12-24, on another runner with Python 3.12.16: 78 to
+82 µs, 0.0046% at most, with and without M20's change to the serialiser. The
+microseconds depend on the machine; the conclusion does not.)
 Most of the cost is serialising the envelope, which an in-memory recording
 also pays, once, at `dump`. The append only moves that cost into the call.
 That cost grows with the envelope. The model envelope measured here is a
@@ -3650,12 +3653,12 @@ already committed. It estimates the chance that k runs of a task all pass.
 
 The page's headline is the last row: one recording passes, 10 of 20 live runs
 do, and four in a row would about 4% of the time. Nine of the ten failures
-never booked the right flight (seven asked for confirmation instead, two tried
-another flight). The tenth booked it, then asked for a currency conversion the
-recording does not hold, and `strict` ended it: the frozen world's limit, not
-the model's mistake. The page says so under its headline. The task count is a column
-because it limits what the averages mean: the two M12 arms have the same pass^1
-and a pass^8 of 0.174 and 0.300, which is one scenario's 18 against 19 passes.
+never booked the right flight: six asked for confirmation instead, one said it
+was booking now and made no call, and two tried another flight. The tenth
+booked it, then asked for a currency conversion the recording does not hold,
+and `strict` ended it: the frozen world's limit, not the model's mistake. The
+page says so under its headline. The task count is a column because it limits
+what the averages mean: the two M12 arms have the same pass^1 and a pass^8 of 0.174 and 0.300, which is one scenario's 18 against 19 passes.
 
 **Outside reference.** τ-bench reports "pass^8 <25% in retail" for the
 function-calling agents of its time. It is where the measure comes from, not a
