@@ -5,11 +5,27 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import sys
 from collections.abc import Mapping
 
-import anthropic
-from pydantic import JsonValue
+from pydantic import BaseModel, JsonValue
 from pydantic_core import PydanticSerializationError, to_jsonable_python
+
+
+def _sdk_types() -> tuple[tuple[type[BaseModel], ...], tuple[type, ...]]:
+    """The Anthropic SDK's model base class and its "not given" markers, if it is loaded.
+
+    A value can only be an SDK type once something has imported the SDK, so this
+    module never imports it first: the trace diff serialises plain JSON and has to
+    load without it (``site/`` runs the diff in a browser). The ``import`` statement,
+    rather than ``sys.modules["anthropic"]``, waits for an import that another
+    thread has started and not finished.
+    """
+    if "anthropic" not in sys.modules:
+        return (), ()
+    import anthropic  # noqa: PLC0415
+
+    return (anthropic.BaseModel,), (anthropic.NotGiven, anthropic.Omit)
 
 
 def _compact_sdk_models(value: object) -> object:
@@ -26,18 +42,22 @@ def _compact_sdk_models(value: object) -> object:
     - Sets become lists sorted by canonical JSON, so the recorded order (and the
       fingerprint) does not depend on hash randomisation.
     """
-    if isinstance(value, anthropic.BaseModel):
+    return _compact(value, *_sdk_types())
+
+
+def _compact(
+    value: object, models: tuple[type[BaseModel], ...], omitted: tuple[type, ...]
+) -> object:
+    if isinstance(value, models):
         return value.model_dump(mode="json", exclude_none=True, by_alias=True)
     if isinstance(value, dict):
         return {
-            k: _compact_sdk_models(v)
-            for k, v in value.items()
-            if not isinstance(v, anthropic.NotGiven | anthropic.Omit)
+            k: _compact(v, models, omitted) for k, v in value.items() if not isinstance(v, omitted)
         }
     if isinstance(value, list | tuple):
-        return [_compact_sdk_models(v) for v in value]
+        return [_compact(v, models, omitted) for v in value]
     if isinstance(value, set | frozenset):
-        return sorted((_compact_sdk_models(v) for v in value), key=canonical_json)
+        return sorted((_compact(v, models, omitted) for v in value), key=canonical_json)
     return value
 
 

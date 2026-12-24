@@ -35,15 +35,17 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from agent_replay._json import canonical_json
 from agent_replay.cassette import Cassette, Kind
 from agent_replay.pricing import format_cost
-from agent_replay.store import RunRecord, StepRecord
 from agent_replay.trajectory import Step, StepStatus, Trajectory
+
+if TYPE_CHECKING:  # the diff needs the store's types, not SQLAlchemy at import
+    from agent_replay.store import RunRecord, StepRecord
 
 Op = Literal["same", "changed", "added", "removed"]
 OPS: tuple[Op, ...] = ("same", "changed", "added", "removed")
