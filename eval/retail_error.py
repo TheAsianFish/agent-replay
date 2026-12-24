@@ -22,8 +22,8 @@ and ``--mutations`` the command is M18's.
    on to the model. M18's (:func:`probe_flag`) sends the same tool result with and
    without ``is_error: true``; M19's (:func:`probe_ids`) the same tool result with its
    matching ``tool_use_id`` and with a mismatched one. Each has a warm-up first and a
-   three-word control last; equal ``input_tokens`` with and without the change means it
-   never reached the model.
+   control with a few words added last; equal ``input_tokens`` with and without the change
+   means it never reached the model.
 3. The arms (the default, after the probe): ``model-live`` under ``fallback`` on the
    qwen recording (the fake-model one if no qwen attempt passed, and the report says
    so): ``--runs`` (10) runs of the unmutated agent, then ``--mutant-runs`` (default
