@@ -146,9 +146,12 @@ def task_for(instruction: str) -> Task | None:
 def expected_db_hash(task: Task) -> str:
     """The τ-bench reward target: the database after applying the ground-truth actions.
 
-    Resets the database first and leaves it in the expected state.
+    Resets the database first and leaves it in the expected state. The actions call the
+    plain functions, not the recorded tools: a check runs outside any session, and a
+    recorded tool called there joins the only session still active (another run of
+    ``replay flake``), which would serve the write from its cassette and change nothing.
     """
-    tools = {t.name: t for t in ALL_TOOLS}
+    tools = {t.name: t.fn for t in ALL_TOOLS}
     reset_db()
     for action in task.expected_actions:
         tools[action.name](**action.arguments)
