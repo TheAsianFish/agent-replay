@@ -29,7 +29,7 @@ run of the release.
 | GitHub environment `pypi` with yourself as a required reviewer, so every upload waits for a click | repository Settings → Environments → *New environment* → *Required reviewers* | `publish-pypi`; anyone with push access can otherwise publish by pushing a tag, since the workflow's own checks only compare the tag with `pyproject.toml` and `main` |
 | Tag ruleset: creation of `v*` tags restricted to maintainers | Settings → Rules → Rulesets → *New tag ruleset*, target `v*`, restrict creations and updates | the same; also keeps the moving `v1` tag (step 6) in maintainers' hands |
 | Repository secret `ANTHROPIC_API_KEY` (a capped key) | Settings → Secrets and variables → Actions | the `live` job in `ci.yml` (it skips without the secret) and any key-requiring eval run in Actions |
-| GitHub Pages source: *GitHub Actions* | repository Settings → Pages → *Build and deployment* → *Source* | `pages.yml`, which deploys the trace viewer (section 10) |
+| GitHub Pages source: *GitHub Actions* | repository Settings → Pages → *Build and deployment* → *Source* | `pages.yml`, which deploys the trace viewer (section 10; set, first deploy 2026-12-24) |
 | Workflow permissions: leave the default (read) | Settings → Actions → General | `release.yml` asks for `id-token`, `contents` and `packages` write per job |
 
 No other secret is used. `GITHUB_TOKEN` covers the PR comment of the Action
@@ -184,10 +184,11 @@ on `$PORT` (default 8000).
 
 Then add the URL to the README's dashboard section.
 
-## 10. The trace viewer on GitHub Pages (once)
+## 10. The trace viewer on GitHub Pages (once) — done
 
 One step: Settings → Pages → *Build and deployment* → *Source*: **GitHub
-Actions**. Nothing else is needed, and no secret.
+Actions**. Nothing else is needed, and no secret. It is set: the first deploy
+ran on 2026-12-24 and the page answers at the address below.
 
 From then on `.github/workflows/pages.yml` runs on every push to `main` that
 touches `site/`, the package or the recordings the page shows. It builds the
