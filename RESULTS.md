@@ -3268,7 +3268,7 @@ message holding only the content; with and without the flag the model's
 prompt is the same 201 tokens. The excerpt is in
 `eval/results/m18_ollama_is_error_trace.txt`. The harness repeats this without the
 log (`probe_flag`, in the raw report as `flag_probe`). It sends the same
-tool result with the flag, without it, and with three words added (the
+tool result with the flag, without it, and with two words added (the
 control), each after a warm-up call so that all three find the same prefix in
 the prompt cache. The counts were 84 (flag), 84 (no flag) and 87 (control):
 **on Ollama the flag never reaches the model**. A first start of the arms was stopped
@@ -3775,6 +3775,38 @@ split a version on.
 
 **Not done here.** Observing GitHub Actions, pushing the tag and publishing
 (RELEASE.md, steps 2 to 7) need the maintainer's account.
+
+### The same pass at M20 (2026-12-24)
+
+Run again on `main` at `bcb6e3f`, with the trace viewer merged; the figures
+above are kept as they were. Machine: 4 vCPU GitHub-hosted runner (Intel Xeon
+6975P-C, not the EPYC 7763 of the pass above, so the timings are not
+comparable with it), Python 3.12.16, Node 24.24.
+
+| Check | Result | Time |
+|---|---|---|
+| `make lint`, `make type` | clean; `mypy --strict` over 123 source files | |
+| `uv run pytest -q -n 4` | 1565 passed, 22 skipped, 3 deselected, 58 xfailed | 102 s |
+| `make eval`, then `git status` | exit 0, `eval/results` unchanged | 107 s |
+| `make bench`, then `git status` | exit 0, committed results unchanged | 221 s |
+| `make demo`, `make ci-demo`, `make flake-demo` | exit 0; every seeded regression and the flaky model exit 1 inside them | 24 s |
+| `make ui-check` | types current, `tsc` and `eslint` clean, vitest 12 files, 101 tests | 16 s |
+| `make site-check` | type-check, then 7 of 7 Playwright tests on the built viewer, the Pyodide recompute among them | 12 s |
+| `make dist` | wheel 376,469 B and sdist 371,592 B install in clean venvs, `check_wheel: OK (1.0.0)`, `twine check --strict` passed | 32 s |
+
+`make bench` on this CPU: `full` replay of the six live recordings 128.1 ms
+(148.2 ms with checks) against the 51,011 ms recorded, 398× (344×); appending to
+a partial cassette 43.1 µs per envelope at the worst boundary, 0.0024% of the
+1,775 ms median model call. The committed 230× and 44 µs stay the quoted
+figures. The append cost follows the CPU: 44 µs was measured on a Xeon 6973P-C
+(M14) and the 81 µs of the pass above on the EPYC 7763.
+
+On GitHub, read from the public Actions API: the `CI` and `Trace viewer (GitHub
+Pages)` runs for `bcb6e3f` both completed with success on 2026-12-24, and
+https://theasianfish.github.io/agent-replay/ serves the viewer. `docker compose
+up` was not run again in this pass. No `v1.0.0` tag exists and the package is
+not on PyPI (`https://pypi.org/pypi/agent-replay/json` answers 404): RELEASE.md,
+steps 3 to 6.
 
 ## To measure
 
