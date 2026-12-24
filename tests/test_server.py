@@ -33,6 +33,9 @@ FLAKY = "examples.retail_agent.flaky_model:make_client"
 BOOTS = "exchange_waterproof_boots"
 PG_URL = os.environ.get("REPLAY_TEST_PG_URL")
 ENV = {"COLUMNS": "200"}
+# `replay serve` sets a default log level in its own process; naming it here lets the
+# runner restore it, so it does not leak INFO lines into later tests.
+SERVE_ENV = {**ENV, "REPLAY_LOG_LEVEL": "INFO"}
 T0 = datetime(2026, 10, 10, 12, 0, tzinfo=UTC)
 
 runner = CliRunner()
@@ -370,7 +373,7 @@ def test_replay_serve_opens_the_store_and_runs_uvicorn(
     monkeypatch.delenv("REPLAY_DASHBOARD_DIR", raising=False)
     monkeypatch.setattr("agent_replay.server.app.PACKAGED_DASHBOARD", tmp_path / "none")
     db = f"sqlite:///{tmp_path / 'r.db'}"
-    result = runner.invoke(cli.app, ["serve", "--db", db, "--port", "8123"], env=ENV)
+    result = runner.invoke(cli.app, ["serve", "--db", db, "--port", "8123"], env=SERVE_ENV)
     assert result.exit_code == 0, result.output
     assert "serving the sqlite run store on http://127.0.0.1:8123" in result.output
     assert "API only" in result.output
@@ -381,7 +384,7 @@ def test_replay_serve_opens_the_store_and_runs_uvicorn(
 
 def test_replay_serve_rejects_a_dashboard_without_index(tmp_path: Path):
     result = runner.invoke(
-        cli.app, ["serve", "--db", "sqlite://", "--dashboard", str(tmp_path)], env=ENV
+        cli.app, ["serve", "--db", "sqlite://", "--dashboard", str(tmp_path)], env=SERVE_ENV
     )
     assert result.exit_code == 2
     assert "has no index.html; build the dashboard with `make ui` first" in result.output

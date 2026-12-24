@@ -59,10 +59,10 @@ real recordings get the same two load timings.
 Two outputs. ``--sizes`` (committed, ``eval/results/bench_scale_sizes.json``)
 holds every size and the decision; raw and prefix-encoded sizes are byte-stable
 and ``--check`` (run by the test suite) recomputes them against the committed
-file; compressed sizes are recorded with the zlib, bz2 and liblzma versions,
-because a different build can differ by a few bytes. ``--out`` holds the
-timings (``.replay/`` by default; ``make bench-scale-record`` rewrites the
-committed copy).
+file. It names the compression levels but not the library versions: CI diffs the
+file, and a version string would fail it on a new Python build that changed no
+size. ``--out`` holds the timings and the zlib, bz2 and liblzma versions
+(``.replay/`` by default; ``make bench-scale-record`` rewrites the committed copy).
 
 Usage::
 
@@ -340,14 +340,16 @@ DECOMPRESS: dict[str, Callable[[bytes], bytes]] = {
 }
 
 
+CODEC_LEVELS = {"gzip_level": 9, "bz2_level": 9, "xz_preset": 6}
+
+
 def codec_versions() -> dict[str, Any]:
+    """The runtime's codec libraries, for the timings report only (they vary by machine)."""
     return {
         "zlib": zlib.ZLIB_RUNTIME_VERSION,
         "bz2": "libbz2 (Python " + sys.version.split()[0] + ")",
         "liblzma": _liblzma_version(),
-        "gzip_level": 9,
-        "bz2_level": 9,
-        "xz_preset": 6,
+        **CODEC_LEVELS,
     }
 
 
@@ -546,7 +548,7 @@ def size_report(cassettes: dict[int, Cassette], *, compress: bool = True) -> dic
             "vocabulary": VOCABULARY,
             "seed": SEED,
         },
-        "codec_versions": codec_versions(),
+        "codec_levels": dict(CODEC_LEVELS),
         "synthetic": synthetic,
         "fit": fit,
         "real": real,

@@ -117,9 +117,9 @@ bench: bench-sprt bench-replay bench-scale
 # M13: cassette bytes for fake-model runs of 5 to 200 turns and for every committed real
 # recording, through gzip, bz2 and xz and a shared-prefix encoding, and the decision rule;
 # then load, replay and run-store timings (about a minute). The sizes report is committed and
-# byte-stable apart from the compressed sizes (recorded with the codec versions); the test
-# suite re-checks its raw and prefix-encoded sizes. Timings depend on the machine, so they go
-# to .replay/ unless `make bench-scale-record` rewrites the committed copy.
+# names the compression levels, not the library versions, so CI can diff it; the test suite
+# re-checks its raw and prefix-encoded sizes. Timings depend on the machine, so they go (with
+# the library versions) to .replay/ unless `make bench-scale-record` rewrites the committed copy.
 BENCH_SCALE_OUT ?= .replay/bench_scale.json
 bench-scale:
 	uv run python -m eval.bench_scale --out $(BENCH_SCALE_OUT)
