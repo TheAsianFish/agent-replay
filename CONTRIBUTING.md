@@ -19,6 +19,8 @@ agent_replay/        Python package (record, cassette, replay, checks, judge,
 agent_replay/migrations/  Alembic revisions for the run store (applied on open)
 agent_replay/server/ FastAPI app over the store (`replay serve`); the dashboard
                      build lands in agent_replay/server/static (untracked)
+site/                static trace viewer for GitHub Pages (plain TypeScript, Vite); build_data.py writes its
+                     data from committed files, browser_diff.py runs at build time and in Pyodide
 dashboard/           React 19 + TypeScript strict (Vite, TanStack Query, Tailwind)
 examples/            retail_agent (τ-bench retail subset, MIT, attributed, plus one hand-written
                      error task), a toy agent, and
@@ -42,7 +44,7 @@ Python is managed with `uv` (Python 3.12). Node 22 for the dashboard.
 make setup        uv sync --all-extras
 make lint         ruff check . && ruff format --check .
 make format       ruff check --fix . && ruff format .
-make type         mypy --strict agent_replay examples eval action
+make type         mypy --strict agent_replay examples eval action and site/'s two Python files
 make test         pytest -q (offline; sockets blocked; fake model + committed cassettes)
 make test-live    pytest -m live (needs ANTHROPIC_API_KEY; records with claude-opus-5-5)
 make check        lint + type + test (what CI runs)
@@ -102,6 +104,13 @@ make ui           npm ci + build the dashboard into agent_replay/server/static
 make ui-check     dashboard: check:types, typecheck, lint, vitest
 make serve        replay serve over $REPLAY_DB_URL
 make eval         every offline evaluation (mutations, judge smoke + objective, LLMBar floors, token rates)
+make eval-pass-k  τ-bench's pass^k over the committed flake counts, with the task count (in make eval)
+make site         the trace viewer into site/dist (network once: npm, and pydantic's Pyodide wheels, sha256-checked)
+make site-check   build it, tsc, and Playwright on the built page (~15 s; PLAYWRIGHT_CHROMIUM_EXECUTABLE for an
+                  installed browser); pages.yml deploys only after it passes. Not run on pull requests
+make site-measure  M20's bytes, times and per-diff equality (to .replay/; SITE_MEASURE_OUT=eval/results/m20_site.json
+                  rewrites the committed copy)
+make site-screenshot  rewrite docs/screenshots/trace-viewer.png
 make bench        every offline benchmark (bench-sprt, bench-replay, bench-scale)
 make bench-replay recorder overhead per boundary and full replay vs live duration (to .replay/; not byte-stable)
 make bench-replay-record  the same, rewriting the committed eval/results/bench_replay.json that RESULTS.md quotes
@@ -138,6 +147,8 @@ that change the retail agent (`make regression-pr` opens one built to fail), and
 (`-j replay -W .github/workflows/replay.yml` runs the real, failing job on a seeded suite).
 The local-model runs (`make record-pydantic-ai`, `make eval-pydantic-ai`, `make eval-retail-error-qwen`, `make eval-retail-mutations-qwen`) need `ollama serve`
 and `ollama pull qwen2.5:7b` (`make eval-pydantic-ai-swap` also `qwen2.5:3b`); on GitHub they run only from the manual `ollama.yml` workflow.
+`agent_replay/diff.py` must keep importing from seven modules and pydantic only (`tests/test_lean_import.py`):
+the trace viewer ships exactly those. A new input of `site/build_data.py` goes into `pages.yml`'s path filters.
 Release steps are in RELEASE.md; never publish by hand.
 
 Until a target exists, say so in the PR rather than inventing it.

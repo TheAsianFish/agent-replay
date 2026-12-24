@@ -29,13 +29,14 @@ run of the release.
 | GitHub environment `pypi` with yourself as a required reviewer, so every upload waits for a click | repository Settings → Environments → *New environment* → *Required reviewers* | `publish-pypi`; anyone with push access can otherwise publish by pushing a tag, since the workflow's own checks only compare the tag with `pyproject.toml` and `main` |
 | Tag ruleset: creation of `v*` tags restricted to maintainers | Settings → Rules → Rulesets → *New tag ruleset*, target `v*`, restrict creations and updates | the same; also keeps the moving `v1` tag (step 6) in maintainers' hands |
 | Repository secret `ANTHROPIC_API_KEY` (a capped key) | Settings → Secrets and variables → Actions | the `live` job in `ci.yml` (it skips without the secret) and any key-requiring eval run in Actions |
+| GitHub Pages source: *GitHub Actions* | repository Settings → Pages → *Build and deployment* → *Source* | `pages.yml`, which deploys the trace viewer (section 10) |
 | Workflow permissions: leave the default (read) | Settings → Actions → General | `release.yml` asks for `id-token`, `contents` and `packages` write per job |
 
 No other secret is used. `GITHUB_TOKEN` covers the PR comment of the Action
 (the consumer's workflow grants `pull-requests: write`), the GitHub Release and
 the GHCR push.
 
-## 1. Make the repository public (once)
+## 1. Make the repository public (once) — done
 
 The Action can be used by other repositories, and listed on the Marketplace,
 only from a public repository. Settings → General → Danger zone → *Change
@@ -182,3 +183,15 @@ Dockerfile path `./Dockerfile`, Docker build target `demo`, health check path
 on `$PORT` (default 8000).
 
 Then add the URL to the README's dashboard section.
+
+## 10. The trace viewer on GitHub Pages (once)
+
+One step: Settings → Pages → *Build and deployment* → *Source*: **GitHub
+Actions**. Nothing else is needed, and no secret.
+
+From then on `.github/workflows/pages.yml` runs on every push to `main` that
+touches `site/`, the package or the recordings the page shows. It builds the
+site, runs `make site-check` on the build and deploys it to
+https://theasianfish.github.io/agent-replay/ only if that passes. To deploy
+without a push: Actions → *Trace viewer (GitHub Pages)* → *Run workflow*. In a
+private copy the deploy is skipped with a notice.
