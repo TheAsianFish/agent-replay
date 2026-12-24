@@ -146,3 +146,28 @@ def test_the_headline_comes_from_the_committed_counts(built: tuple[Path, Any]) -
     assert headline["recording_passed"] is True
     assert [headline["passes"], headline["runs"]] == row["counts"]["book_earliest_flight"]
     assert headline["pass_4"] == pytest.approx(row["pass_k"]["4"], abs=1e-4)
+
+
+def test_the_deploy_runs_when_an_input_changes(build_data: ModuleType) -> None:
+    """pages.yml's path filters name every file the build reads."""
+    workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+    paths = re.findall(r'^ {6}- "([^"]+)"$', workflow, re.MULTILINE)
+    inputs = [
+        "site/build_data.py",
+        "eval/pass_k.py",
+        *(f"agent_replay/{m}.py" for m in build_data.DIFF_MODULES),
+        "agent_replay/flake.py",
+        "agent_replay/stats.py",
+        build_data.FLIGHT_CASSETTE,
+        build_data.FLIGHT_SUITE,
+        build_data.FLIGHT_RUNS,
+        build_data.RETAIL_SUITE,
+        build_data.RETAIL_RUNS,
+        f"{build_data.RETAIL_LIVE}/cancel_pending_laptop.jsonl",
+        f"{build_data.RETAIL_SCRIPTED}/cancel_pending_laptop.jsonl",
+    ]
+    patterns = [
+        re.compile(re.escape(p).replace(r"\*\*", ".*").replace(r"\*", "[^/]*")) for p in paths
+    ]
+    missing = [i for i in inputs if not any(p.fullmatch(i) for p in patterns)]
+    assert missing == []

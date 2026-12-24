@@ -1,0 +1,77 @@
+name: Trace viewer (GitHub Pages)
+
+# Builds site/ from the committed recordings, tests the built page in Chromium and deploys it
+# to https://theasianfish.github.io/agent-replay/. Uses only GITHUB_TOKEN. Needs Settings →
+# Pages → Source: GitHub Actions (RELEASE.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pages.yml"
+      - "site/**"
+      - "agent_replay/*.py"
+      - "agent_replay/checks/**"
+      - "examples/retail_agent/**"
+      - "examples/pydantic_ai_agent/**"
+      - "eval/pass_k.py"
+      - "eval/results/m15_swap_qwen.json"
+      - "eval/results/m4_flake_opus.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  private-notice:
+    name: Skipped in a private repository
+    if: ${{ github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: echo "::notice::The trace viewer deploys from a public repository only."
+
+  deploy:
+    name: Build, check and deploy
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install
+        run: |
+          uv sync --locked --all-extras
+          npm --prefix site ci --no-audit --no-fund
+          (cd site && npx playwright install --with-deps chromium)
+      - name: Build the site and test it in a browser
+        run: make site-check
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: site-traces
+          path: site/test-results
+          retention-days: 7
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
