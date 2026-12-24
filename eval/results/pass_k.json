@@ -1,0 +1,128 @@
+{
+  "command": "uv run python -m eval.pass_k",
+  "method": "mean over tasks of C(passes, k) / C(runs, k), as in arXiv:2406.12045",
+  "rows": [
+    {
+      "arm": null,
+      "counts": {
+        "cancel_pending_laptop": [
+          20,
+          20
+        ],
+        "exchange_waterproof_boots": [
+          20,
+          20
+        ],
+        "lookup_latest_order_total": [
+          20,
+          20
+        ],
+        "modify_address_suite": [
+          20,
+          20
+        ],
+        "return_damaged_bicycle": [
+          20,
+          20
+        ],
+        "transfer_swapped_refunds": [
+          19,
+          20
+        ]
+      },
+      "file": "eval/results/m4_flake_haiku.json",
+      "pass_k": {
+        "1": 0.991667,
+        "2": 0.983333,
+        "4": 0.966667,
+        "8": 0.933333
+      },
+      "source": "claude-haiku-5-5, retail (M4)",
+      "tasks": 6
+    },
+    {
+      "arm": "7b_control_strict",
+      "counts": {
+        "book_earliest_flight": [
+          10,
+          20
+        ],
+        "cheapest_fare_in_euros": [
+          18,
+          20
+        ]
+      },
+      "file": "eval/results/m15_swap_qwen.json",
+      "pass_k": {
+        "1": 0.7,
+        "2": 0.521053,
+        "4": 0.337461,
+        "8": 0.173863
+      },
+      "source": "qwen2.5:7b, travel desk (M15 control)",
+      "tasks": 2
+    },
+    {
+      "arm": "strict",
+      "counts": {
+        "book_earliest_flight": [
+          9,
+          20
+        ],
+        "cheapest_fare_in_euros": [
+          18,
+          20
+        ]
+      },
+      "file": "eval/results/m12_arms_qwen.json",
+      "pass_k": {
+        "1": 0.675,
+        "2": 0.497368,
+        "4": 0.328793,
+        "8": 0.17372
+      },
+      "source": "qwen2.5:7b, travel desk (M12 strict)",
+      "tasks": 2
+    },
+    {
+      "arm": "fallback",
+      "counts": {
+        "book_earliest_flight": [
+          8,
+          20
+        ],
+        "cheapest_fare_in_euros": [
+          19,
+          20
+        ]
+      },
+      "file": "eval/results/m12_arms_qwen.json",
+      "pass_k": {
+        "1": 0.675,
+        "2": 0.523684,
+        "4": 0.407224,
+        "8": 0.300004
+      },
+      "source": "qwen2.5:7b, travel desk (M12 fallback)",
+      "tasks": 2
+    },
+    {
+      "arm": "7b_control_strict",
+      "counts": {
+        "book_earliest_flight": [
+          10,
+          20
+        ]
+      },
+      "file": "eval/results/m15_swap_qwen.json",
+      "pass_k": {
+        "1": 0.5,
+        "2": 0.236842,
+        "4": 0.043344,
+        "8": 0.000357
+      },
+      "source": "qwen2.5:7b, book_earliest_flight alone (M15 control)",
+      "tasks": 1
+    }
+  ]
+}

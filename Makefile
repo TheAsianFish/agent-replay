@@ -9,7 +9,7 @@
 	pydantic-ai-cassettes record-pydantic-ai eval-pydantic-ai eval-pydantic-ai-offline \
 	eval-pydantic-ai-arms eval-pydantic-ai-swap eval-pydantic-ai-long eval-pydantic-ai-no-guard record-pydantic-ai-chain eval-verdict-curve \
 	record-retail-error-qwen eval-retail-error-qwen record-retail-lookup-qwen eval-retail-mutations-qwen \
-	eval-retail-qwen-offline bench-scale bench-scale-record bench-upstream
+	eval-retail-qwen-offline bench-scale bench-scale-record bench-upstream eval-pass-k
 
 TOY_RECORD = uv run replay record examples.toy_agent.agent:run \
 	--client examples.toy_agent.fake_model:make_client --force
@@ -106,9 +106,9 @@ bench-replay-record:
 
 # Every offline evaluation: the mutation study, the judge against the checks and against the
 # golden set's objective labels, the LLMBar heuristic floors, the token-rate check, the
-# verdict-stability curve over the committed flake reports. No key.
+# verdict-stability curve and pass^k over the committed flake reports. No key.
 eval: eval-mutations eval-judge-smoke eval-judge-objective eval-llmbar-heuristics token-rates \
-	eval-pydantic-ai-offline eval-verdict-curve eval-retail-qwen-offline
+	eval-pydantic-ai-offline eval-verdict-curve eval-retail-qwen-offline eval-pass-k
 
 # Every offline benchmark: the sequential gate simulation, replay speed and cassette bytes
 # at scale. No key.
@@ -275,6 +275,11 @@ eval-retail-mutations-qwen:
 # committed flake report (seeded draws without replacement; offline, byte-stable).
 eval-verdict-curve:
 	uv run python -m eval.verdict_curve
+
+# M20: τ-bench's pass^k (the chance that k runs of a task all pass) over the committed flake
+# counts, with the number of tasks behind each average (offline, byte-stable).
+eval-pass-k:
+	uv run python -m eval.pass_k
 
 # Regenerate the API schema the dashboard's TypeScript types come from.
 openapi:
