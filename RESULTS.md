@@ -49,7 +49,7 @@ byte-stable ones and fails on any change.
 | Real recordings vs the fit | live Opus retail requests grow 1.4 to 2.6 KB a turn (synthetic 0.58), projecting to 8.0 to 13.9 MB of requests at 100 turns; xz 8.9× to 13.6× at 3 to 6 turns | Cassette bytes at scale (M13) | `make bench-scale` | measured, offline |
 | Run store at scale | 282 KB a stored 20-turn run, 3.8 MB a 100-turn run (91% to 97% step JSON); `get_run` 3.7 MB | Cassette bytes at scale (M13) | `make bench-scale` | measured, offline (machine-dependent) |
 | pydantic-ai cassettes across releases | 2.58.0 to 2.62.0: 6/6 pass, 0 approximate on each | Cassette bytes at scale (M13) | `make bench-upstream` (network) | measured, offline replay |
-| Trace viewer in the browser | first diff from 15.4 KB; the shipped diff re-run in Pyodide in 3.22 s and 8.34 MB, equal to the build's on 36 of 36 distinct diffs; `agent_replay.diff` import 8.63 s → 0.68 s | A trace viewer in the browser (M20) | `make site-measure` | measured, offline (machine-dependent) |
+| Trace viewer in the browser | first diff from 15.6 KB; the shipped diff re-run in Pyodide in 3.25 s and 8.34 MB, equal to the build's on 36 of 36 distinct diffs; `agent_replay.diff` import 8.63 s → 0.68 s | A trace viewer in the browser (M20) | `make site-measure` | measured, offline (machine-dependent) |
 | pass^k from committed flake counts | `book_earliest_flight`: pass^1 0.500, pass^4 0.043 behind a passing recording; Haiku 5.5 on retail pass^8 0.933 (6 tasks) | pass^k on the committed runs (M20) | `make eval-pass-k` | measured, offline |
 | Judge-human kappa, self-consistency, probes | — | To measure | `REPLAY_STATS_IMPL=core make eval-judge` (~$1.30) | **to measure** |
 | D1 golden set | — | To measure | `make record-golden` (~$2.19) | **to measure** |
@@ -3597,9 +3597,9 @@ PLAN.md ("Evolution round 6") before the page was built.
 | Hypothesis | Measured | Budget | Verdict |
 |---|---|---|---|
 | H20.1 `agent_replay.diff` imports in Pyodide with pydantic alone | 677 ms median of 5 (665 to 718) under Node | under 1.5 s | **held** |
-| H20.2 the first diff is on screen before any Python loads | 15,404 bytes in 5 requests, headers included | under 300 KB | **held** |
+| H20.2 the first diff is on screen before any Python loads | 15,596 bytes in 5 requests, headers included | under 300 KB | **held** |
 | H20.3 the recomputed diff equals the build's | 36 of 36 distinct diffs, byte for byte | all | **held** |
-| H20.4 click to recomputed diff, cold cache | 3.22 s median of 5 (3.16 to 3.38), 8.34 MB transferred | under 10 s, under 15 MB | **held** |
+| H20.4 click to recomputed diff, cold cache | 3.25 s median of 5 (3.24 to 3.41), 8.34 MB transferred | under 10 s, under 15 MB | **held** |
 
 None of the four was a close call, and H20.3 was a guard rather than a
 question: both sides run the same source. What it rules out is a difference
@@ -3649,7 +3649,11 @@ already committed. It estimates the chance that k runs of a task all pass.
 | qwen2.5:7b, `book_earliest_flight` alone (M15 control) | 1 | 0.500 | 0.237 | 0.043 | 0.000 |
 
 The page's headline is the last row: one recording passes, 10 of 20 live runs
-do, and four in a row would about 4% of the time. The task count is a column
+do, and four in a row would about 4% of the time. Nine of the ten failures
+never booked the right flight (seven asked for confirmation instead, two tried
+another flight). The tenth booked it, then asked for a currency conversion the
+recording does not hold, and `strict` ended it: the frozen world's limit, not
+the model's mistake. The page says so under its headline. The task count is a column
 because it limits what the averages mean: the two M12 arms have the same pass^1
 and a pass^8 of 0.174 and 0.300, which is one scenario's 18 against 19 passes.
 

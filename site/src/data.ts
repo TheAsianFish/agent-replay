@@ -102,6 +102,8 @@ export interface Index {
     recording_passed: boolean;
     passes: number;
     runs: number;
+    failed_without_booking: number;
+    failed_after_booking: number;
     pass_4: number;
     pass_8: number;
     tau_bench: { quote: string; source: string; url: string; differences: string[] };

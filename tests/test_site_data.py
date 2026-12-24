@@ -34,7 +34,10 @@ def build_data() -> ModuleType:
 @pytest.fixture(scope="module")
 def built(build_data: ModuleType, tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Any]:
     out = tmp_path_factory.mktemp("site")
-    build_data.build(out)
+    with pytest.MonkeyPatch.context() as env:  # build() sets the first for the process
+        env.setenv("REPLAY_JUDGE_OFFLINE", "1")
+        env.delenv("REPLAY_STATS_IMPL", raising=False)
+        build_data.build(out)
     return out, json.loads((out / "data" / "index.json").read_text(encoding="utf-8"))
 
 
@@ -139,12 +142,28 @@ def test_the_browser_gets_the_shipped_modules_byte_for_byte(built: tuple[Path, A
 
 
 def test_the_headline_comes_from_the_committed_counts(built: tuple[Path, Any]) -> None:
-    _, index = built
+    out, index = built
     table = json.loads((ROOT / "eval/results/pass_k.json").read_text(encoding="utf-8"))
     row = next(r for r in table["rows"] if r["tasks"] == 1)
     headline = index["headline"]
     assert headline["recording_passed"] is True
     assert [headline["passes"], headline["runs"]] == row["counts"]["book_earliest_flight"]
+    # Not every failure is the model's: one run booked DL2207, then asked for a currency
+    # conversion the recording does not hold, and strict replay ended it there.
+    flight = _scenario(index, "book_earliest_flight")
+    ended_after_booking = [
+        r
+        for r in flight["arms"][0]["runs"]
+        if not r["passed"] and "rule:writes_match" not in r["failed_checks"]
+    ]
+    assert [r["cause"] for r in ended_after_booking] == ["unrecorded"]
+    calls = json.loads((out / ended_after_booking[0]["side"]).read_text(encoding="utf-8"))
+    assert [(c["name"], c["status"]) for c in calls] == [
+        ("search_flights", "exact"),
+        ("book_flight", "exact"),
+        ("convert_currency", "unrecorded"),
+    ]
+    assert (headline["failed_without_booking"], headline["failed_after_booking"]) == (9, 1)
     assert headline["pass_4"] == pytest.approx(row["pass_k"]["4"], abs=1e-4)
 
 

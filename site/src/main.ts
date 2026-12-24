@@ -119,8 +119,9 @@ function renderControls({ scenario, arm, run, left }: Selection): void {
 function renderReference({ headline }: Index): void {
   const { tau_bench: tau } = headline;
   byId("lede").textContent =
-    `A local model booked a flight correctly once, and that run was recorded. Asked again ${headline.runs} times, days later, with nothing changed, ` +
-    `the same agent passed ${headline.passes}. The estimated chance that four runs in a row all pass: ${headline.pass_4.toFixed(3)}.`;
+    `A local model booked a flight correctly once, and that run was recorded. Asked again ${headline.runs} times with nothing changed, ` +
+    `the same agent passed ${headline.passes}. Of the ${headline.runs - headline.passes} failures, ${headline.failed_without_booking} never booked the right flight; ` +
+    `${headline.failed_after_booking} had booked it and was stopped at a call the recording never made. The estimated chance that four runs in a row all pass: ${headline.pass_4.toFixed(3)}.`;
   byId("reference").replaceChildren(
     h("h2", {}, "How that compares"),
     h("p", { class: "score" }, h("b", {}, `pass^4 ${headline.pass_4.toFixed(3)}`), ` from ${headline.passes} of ${headline.runs} runs of one task`),

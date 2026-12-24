@@ -5,9 +5,10 @@
 [![The trace viewer: a passing recording of a flight booking beside a live run that never books, aligned step by step](docs/screenshots/trace-viewer.png)](https://theasianfish.github.io/agent-replay/)
 
 One recorded run of a local model books the flight and passes. The same agent,
-asked again 20 times, passes 10. The viewer shows each of those runs against
-the recording, through the package's own diff, which it can re-run in your
-browser.
+asked again 20 times, passes 10: nine runs never book the right flight, and one
+books it and is stopped at a call the recording never made. The viewer shows
+each of those runs against the recording, through the package's own diff, which
+it can re-run in your browser.
 
 [![CI](https://github.com/TheAsianFish/agent-replay/actions/workflows/ci.yml/badge.svg)](https://github.com/TheAsianFish/agent-replay/actions/workflows/ci.yml)
 
@@ -181,7 +182,7 @@ the rows still to measure.
 | A recording killed with SIGKILL | the k envelopes before the kill replay in `full` (all `exact`) and diff against a finished run, for `.jsonl` and `.jsonl.xz`; appending costs at most 44 µs per envelope, 0.0025% of the 1.8 s median live model call | `tests/test_partial_cassettes.py`, `make bench-replay` |
 | Cassette load, 100 → 400 turns | 1.22× to 1.33× linear in bytes over two runs with the collector paused during the parse, 1.84× to 2.11× with it on (full collections, more than parsing, made M13's load superlinear); about 12× the cassette's bytes in memory | `make bench-scale` |
 | A passing recording against the pass rate behind it | `book_earliest_flight` on qwen2.5:7b: the recording passes, 10 / 20 live runs do, pass^4 (τ-bench's estimator) 0.043; `claude-haiku-5-5` on the six retail tasks pass^8 0.933. τ-bench's own agents: "pass^8 <25% in retail", over 115 tasks under another protocol | `make eval-pass-k` (RESULTS.md, M20) |
-| The diff in the browser | the shipped `diff.py` re-run in Pyodide equals the build's on 36 / 36 distinct diffs; first diff from 15.4 KB, recompute 3.2 s and 8.3 MB from a local server | `make site-measure` (RESULTS.md, M20) |
+| The diff in the browser | the shipped `diff.py` re-run in Pyodide equals the build's on 36 / 36 distinct diffs; first diff from 15.6 KB, recompute 3.2 s and 8.3 MB from a local server | `make site-measure` (RESULTS.md, M20) |
 | **To measure** (key or labels needed) | judge-human kappa (~$1.30), D1 golden set (~$2.19), real judge on LLMBar (~$12.73), the M18 error task on Claude (~$0.10), SPRT runs saved (needs `stats.py`) | RESULTS.md, "To measure" |
 
 ## Install

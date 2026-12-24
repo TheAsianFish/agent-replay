@@ -327,10 +327,14 @@ def retail_scenarios(out: Output) -> list[dict[str, Any]]:
 
 def headline(flight: dict[str, Any]) -> dict[str, Any]:
     control = flight["arms"][0]["verdict"]
+    failures = [r["failed_checks"] for r in flight["arms"][0]["runs"] if not r["passed"]]
+    without_booking = sum("rule:writes_match" in checks for checks in failures)
     return {
         "recording_passed": flight["left"][0]["passed"],
         "passes": control["passes"],
         "runs": control["runs"],
+        "failed_without_booking": without_booking,
+        "failed_after_booking": len(failures) - without_booking,
         "pass_4": round(pass_k.pass_k(control["passes"], control["runs"], 4), 4),
         "pass_8": round(pass_k.pass_k(control["passes"], control["runs"], 8), 4),
         "tau_bench": TAU_BENCH,

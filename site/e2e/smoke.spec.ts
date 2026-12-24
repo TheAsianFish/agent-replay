@@ -18,6 +18,7 @@ test("the default pair shows a passing recording beside a failing run", async ({
   const seen = watch(page);
   await page.goto("./");
   await expect(page.locator("#lede")).toContainText("the same agent passed 10");
+  await expect(page.locator("#lede")).toContainText("9 never booked the right flight; 1 had booked it and was stopped");
   await expect(page.locator("#lede")).toContainText("0.043");
   await expect(page.locator("#left-info")).toContainText("committed recording");
   await expect(page.locator("#right-info")).toContainText("committed run");
